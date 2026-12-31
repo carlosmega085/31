@@ -422,6 +422,55 @@ body {
   50% { height: 12px; opacity: 1; }
 }
 
+/* Mini reproductor flotante de YouTube */
+.music-mini-panel {
+  position: fixed;
+  top: calc(4rem + var(--safe-top));
+  right: 1rem;
+  z-index: 52;
+  width: min(296px, calc(100vw - 2rem));
+  padding: 0.85rem;
+  border-radius: 20px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.3s ease;
+  transform-origin: top right;
+}
+
+.music-mini-panel.is-dark-surface {
+  background: rgba(34, 8, 16, 0.88);
+  color: var(--ivory);
+  border: 1px solid rgba(229, 201, 150, 0.32);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.48);
+}
+
+.music-mini-panel.is-light-surface {
+  background: rgba(255, 251, 246, 0.94);
+  color: var(--wine-dark);
+  border: 1px solid rgba(83, 25, 42, 0.16);
+  box-shadow: 0 20px 44px rgba(56, 16, 28, 0.18);
+}
+
+.music-mini-panel.is-collapsed {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.yt-frame-wrap {
+  position: relative;
+  width: 100%;
+  height: 152px;
+}
+
+.yt-frame-wrap iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 /* Navegación superior de progreso */
 .top-progress {
   position: fixed;

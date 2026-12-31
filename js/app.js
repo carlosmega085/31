@@ -155,11 +155,35 @@
   const navNextLabel = document.getElementById("nav-next-label");
   const audioToggleBtn = document.getElementById("audio-toggle");
   const audioLabel = document.getElementById("audio-label");
+  const musicMiniPanel = document.getElementById("music-mini-panel");
+  const musicPanelClose = document.getElementById("music-panel-close");
+  const musicPanelHint = document.getElementById("music-panel-hint");
   const softToast = document.getElementById("soft-toast");
 
   const ambientParticles = new window.AppParticles.AmbientParticles(ambientCanvas);
   const celebrationParticles = new window.AppParticles.CelebrationParticles(celebrationCanvas);
-  const audioPlayer = new window.RomanticAudioPlayer(PHOTOS.audio);
+
+  function syncAudioUi(playing, mode) {
+    audioToggleBtn.classList.toggle("is-playing", playing);
+    audioToggleBtn.setAttribute("aria-pressed", String(playing));
+    if (playing) {
+      audioLabel.textContent = mode === "youtube" ? "Sonando" : "Pausar";
+      if (musicPanelHint) musicPanelHint.textContent = "Reproduciendo en bucle";
+    } else {
+      audioLabel.textContent = "Música";
+      if (musicPanelHint) musicPanelHint.textContent = "Toca reproducir si tu móvil lo pide";
+    }
+  }
+
+  const audioPlayer = new window.RomanticAudioPlayer(PHOTOS.audio, {
+    onStateChange: ({ playing, mode }) => {
+      syncAudioUi(playing, mode);
+    },
+    onError: ({ message }) => {
+      if (musicPanelHint && message) musicPanelHint.textContent = message;
+      if (message) showToast(message);
+    }
+  });
 
   let toastTimer = null;
   function showToast(message) {
@@ -255,6 +279,18 @@
 
     // Indicador de progreso superior (capítulos 1..6)
     renderProgressDots();
+
+    // Datos del mini reproductor de música
+    const panelTitle = document.getElementById("music-panel-title");
+    const panelArtist = document.getElementById("music-panel-artist");
+    const panelLink = document.getElementById("music-open-yt");
+    if (panelTitle) panelTitle.textContent = PHOTOS.audio.title || "Nuestra canción";
+    if (panelArtist) panelArtist.textContent = PHOTOS.audio.artist || PHOTOS.audio.subtitle || "Música de fondo";
+    if (panelLink) {
+      panelLink.href =
+        PHOTOS.audio.youtubeUrl ||
+        (PHOTOS.audio.youtubeId ? `https://www.youtube.com/watch?v=${PHOTOS.audio.youtubeId}` : "#");
+    }
   }
 
   function renderProgressDots() {
@@ -376,6 +412,10 @@
 
     audioToggleBtn.classList.remove("is-light-surface", "is-dark-surface");
     audioToggleBtn.classList.add(surfaceClass);
+    if (musicMiniPanel) {
+      musicMiniPanel.classList.remove("is-light-surface", "is-dark-surface");
+      musicMiniPanel.classList.add(surfaceClass);
+    }
 
     topProgress.classList.remove("is-light-surface", "is-dark-surface");
     topProgress.classList.add(surfaceClass);
@@ -757,12 +797,27 @@
 
     document.getElementById("replay-experience-btn").addEventListener("click", replayExperience);
 
-    // Música
+    // Música (YouTube embebido en mini-panel, archivo local o melodía suave)
     audioToggleBtn.addEventListener("click", async () => {
+      if (audioPlayer.hasYouTube()) {
+        const isClosed = musicMiniPanel.classList.contains("is-collapsed");
+        if (isClosed) {
+          musicMiniPanel.classList.remove("is-collapsed");
+          audioToggleBtn.setAttribute("aria-expanded", "true");
+          if (!audioPlayer.isPlaying) {
+            await audioPlayer.toggle();
+          } else {
+            await audioPlayer.ensureYouTubePlayer();
+          }
+        } else {
+          musicMiniPanel.classList.add("is-collapsed");
+          audioToggleBtn.setAttribute("aria-expanded", "false");
+        }
+        return;
+      }
+
       const result = await audioPlayer.toggle();
-      audioToggleBtn.classList.toggle("is-playing", result.playing);
-      audioToggleBtn.setAttribute("aria-pressed", String(result.playing));
-      audioLabel.textContent = result.playing ? "Pausar" : "Música";
+      syncAudioUi(result.playing, result.mode);
 
       if (result.playing) {
         showToast(
@@ -772,6 +827,13 @@
         );
       }
     });
+
+    if (musicPanelClose) {
+      musicPanelClose.addEventListener("click", () => {
+        musicMiniPanel.classList.add("is-collapsed");
+        audioToggleBtn.setAttribute("aria-expanded", "false");
+      });
+    }
 
     // Carta
     envelopeTrigger.addEventListener("click", openEnvelope);

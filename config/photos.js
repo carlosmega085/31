@@ -76,15 +76,18 @@ window.APP_PHOTOS = {
    * Música de fondo opcional.
    * Nunca se reproduce automáticamente sin interacción de ella.
    *
-   * Para usar tu propia canción:
-   * - Coloca el archivo MP3 en `assets/music.mp3`
-   * - Si quieres usar únicamente la melodía suave integrada,
-   *   deja `src: ""`
+   * - Si `youtubeId` tiene un ID de YouTube, usa el reproductor oficial
+   *   embebido de YouTube dentro de un mini-panel discreto.
+   * - Si dejas `youtubeId: ""` y colocas un MP3 en `assets/music.mp3`,
+   *   usará ese archivo local.
+   * - Si ambos están vacíos o no cargan, reproduce la melodía suave integrada.
    */
   audio: {
-    src: "assets/music.mp3",
-    title: "Nuestra melodía",
-    subtitle: "Música suave",
-    volume: 0.38
+    youtubeId: "EEaFs7AbQ2o",
+    youtubeUrl: "https://www.youtube.com/watch?v=EEaFs7AbQ2o",
+    src: "",
+    title: "Tu Amor Es Un Sueño",
+    artist: "Tercer Cielo",
+    volume: 65
   }
 };
