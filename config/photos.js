@@ -73,21 +73,22 @@ window.APP_PHOTOS = {
   },
 
   /**
-   * Música de fondo opcional.
+   * Música de fondo local (HTMLAudioElement, sin iframe de YouTube).
    * Nunca se reproduce automáticamente sin interacción de ella.
    *
-   * - Si `youtubeId` tiene un ID de YouTube, usa el reproductor oficial
-   *   embebido de YouTube dentro de un mini-panel discreto.
-   * - Si dejas `youtubeId: ""` y colocas un MP3 en `assets/music.mp3`,
-   *   usará ese archivo local.
-   * - Si ambos están vacíos o no cargan, reproduce la melodía suave integrada.
+   * - Archivo actual: `assets/audio/nuestra-cancion.mp4`
+   *   (copiado de tu archivo local de solo audio AAC / mp4a).
+   * - Si prefieres usar un archivo MP3, colócalo en:
+   *   `assets/audio/nuestra-cancion.mp3`
+   *   y actualiza el campo `src` abajo.
+   * - `externalUrl` es solo un enlace opcional para abrir en YouTube.
    */
   audio: {
-    youtubeId: "EEaFs7AbQ2o",
-    youtubeUrl: "https://www.youtube.com/watch?v=EEaFs7AbQ2o",
-    src: "",
+    src: "assets/audio/nuestra-cancion.mp4",
+    volume: 0.42,
     title: "Tu Amor Es Un Sueño",
     artist: "Tercer Cielo",
-    volume: 65
+    note: "Pulsa reproducir para escuchar nuestra canción.",
+    externalUrl: "https://www.youtube.com/watch?v=fIyUamxTKxM"
   }
 };

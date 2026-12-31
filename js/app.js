@@ -158,29 +158,110 @@
   const musicMiniPanel = document.getElementById("music-mini-panel");
   const musicPanelClose = document.getElementById("music-panel-close");
   const musicPanelHint = document.getElementById("music-panel-hint");
+  const musicPlayPauseBtn = document.getElementById("music-play-pause-btn");
+  const musicUseSynthBtn = document.getElementById("music-use-synth");
+  const musicVolumeSlider = document.getElementById("music-volume");
+  const musicVolumeLabel = document.getElementById("music-volume-label");
+  const musicProgressWrap = document.getElementById("music-progress-wrap");
+  const musicProgressFill = document.getElementById("music-progress-fill");
+  const musicTimeCurrent = document.getElementById("music-time-current");
+  const musicTimeDuration = document.getElementById("music-time-duration");
+  const btnListenSong = document.getElementById("btn-listen-song");
+  const btnListenSongLabel = document.getElementById("btn-listen-song-label");
   const softToast = document.getElementById("soft-toast");
 
   const ambientParticles = new window.AppParticles.AmbientParticles(ambientCanvas);
   const celebrationParticles = new window.AppParticles.CelebrationParticles(celebrationCanvas);
 
-  function syncAudioUi(playing, mode) {
-    audioToggleBtn.classList.toggle("is-playing", playing);
-    audioToggleBtn.setAttribute("aria-pressed", String(playing));
+  function formatTime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function syncAudioUi({ playing, mode, hasStarted, isLoading, hasError, errorMessage, volume }) {
+    audioToggleBtn.classList.toggle("is-playing", Boolean(playing));
+    audioToggleBtn.classList.toggle("is-error", Boolean(hasError));
+    audioToggleBtn.setAttribute("aria-pressed", String(Boolean(playing)));
+
+    if (musicMiniPanel) {
+      musicMiniPanel.classList.toggle("is-playing", Boolean(playing));
+    }
+    if (btnListenSong) {
+      btnListenSong.classList.toggle("is-playing", Boolean(playing));
+      btnListenSong.setAttribute("aria-pressed", String(Boolean(playing)));
+    }
+    if (musicProgressWrap) {
+      musicProgressWrap.classList.toggle("hidden", mode !== "file");
+    }
+    if (musicUseSynthBtn) {
+      musicUseSynthBtn.textContent =
+        mode === "synth" ? "Volver a nuestra canción" : "Alternar a melodía de piano suave";
+    }
+    if (typeof volume === "number" && musicVolumeSlider && musicVolumeLabel) {
+      const pct = Math.round(volume * 100);
+      if (document.activeElement !== musicVolumeSlider) {
+        musicVolumeSlider.value = String(pct);
+      }
+      musicVolumeLabel.textContent = `${pct}%`;
+    }
+
+    if (hasError) {
+      audioLabel.textContent = "Sin audio";
+      if (musicPlayPauseBtn) musicPlayPauseBtn.textContent = "Reintentar";
+      if (btnListenSongLabel) btnListenSongLabel.textContent = "Archivo no disponible";
+      if (musicPanelHint) {
+        musicPanelHint.textContent = errorMessage || "No se pudo cargar el archivo de audio local.";
+      }
+      return;
+    }
+
+    if (isLoading && !playing) {
+      audioLabel.textContent = "Cargando";
+      if (musicPlayPauseBtn) musicPlayPauseBtn.textContent = "Cargando…";
+      if (btnListenSongLabel) btnListenSongLabel.textContent = "Cargando canción…";
+      if (musicPanelHint) musicPanelHint.textContent = "Preparando el audio…";
+      return;
+    }
+
     if (playing) {
-      audioLabel.textContent = mode === "youtube" ? "Sonando" : "Pausar";
-      if (musicPanelHint) musicPanelHint.textContent = "Reproduciendo en bucle";
-    } else {
-      audioLabel.textContent = "Música";
-      if (musicPanelHint) musicPanelHint.textContent = "Toca reproducir si tu móvil lo pide";
+      audioLabel.textContent = "Sonando";
+      if (musicPlayPauseBtn) musicPlayPauseBtn.textContent = "Pausar canción";
+      if (btnListenSongLabel) btnListenSongLabel.textContent = "Pausar nuestra canción";
+      if (musicPanelHint) {
+        musicPanelHint.textContent =
+          mode === "synth"
+            ? "Melodía suave de piano sonando en bucle."
+            : "Reproduciendo nuestra canción en bucle.";
+      }
+      return;
+    }
+
+    audioLabel.textContent = hasStarted ? "Pausada" : "Música";
+    if (musicPlayPauseBtn) {
+      musicPlayPauseBtn.textContent = hasStarted ? "Reanudar canción" : "Escuchar nuestra canción ❤️";
+    }
+    if (btnListenSongLabel) {
+      btnListenSongLabel.textContent = hasStarted ? "Reanudar nuestra canción" : "Escuchar nuestra canción ❤️";
+    }
+    if (musicPanelHint) {
+      musicPanelHint.textContent = hasStarted
+        ? "En pausa. Pulsa para reanudar cuando quieras."
+        : PHOTOS.audio.note || "Pulsa reproducir para escuchar nuestra canción.";
     }
   }
 
   const audioPlayer = new window.RomanticAudioPlayer(PHOTOS.audio, {
-    onStateChange: ({ playing, mode }) => {
-      syncAudioUi(playing, mode);
+    onStateChange: (stateInfo) => {
+      syncAudioUi(stateInfo);
+    },
+    onProgress: ({ currentTime, duration, percent }) => {
+      if (musicProgressFill) musicProgressFill.style.width = `${percent}%`;
+      if (musicTimeCurrent) musicTimeCurrent.textContent = formatTime(currentTime);
+      if (musicTimeDuration) musicTimeDuration.textContent = duration > 0 ? formatTime(duration) : "--:--";
     },
     onError: ({ message }) => {
-      if (musicPanelHint && message) musicPanelHint.textContent = message;
       if (message) showToast(message);
     }
   });
@@ -285,11 +366,23 @@
     const panelArtist = document.getElementById("music-panel-artist");
     const panelLink = document.getElementById("music-open-yt");
     if (panelTitle) panelTitle.textContent = PHOTOS.audio.title || "Nuestra canción";
-    if (panelArtist) panelArtist.textContent = PHOTOS.audio.artist || PHOTOS.audio.subtitle || "Música de fondo";
+    if (panelArtist) panelArtist.textContent = PHOTOS.audio.artist || "Una canción especial";
+    if (musicPanelHint) {
+      musicPanelHint.textContent = PHOTOS.audio.note || "Pulsa reproducir para escuchar nuestra canción.";
+    }
     if (panelLink) {
-      panelLink.href =
-        PHOTOS.audio.youtubeUrl ||
-        (PHOTOS.audio.youtubeId ? `https://www.youtube.com/watch?v=${PHOTOS.audio.youtubeId}` : "#");
+      const extUrl = PHOTOS.audio.externalUrl || "";
+      if (extUrl) {
+        panelLink.href = extUrl;
+        panelLink.classList.remove("hidden");
+      } else {
+        panelLink.classList.add("hidden");
+      }
+    }
+    if (musicVolumeSlider && musicVolumeLabel) {
+      const pct = Math.round(audioPlayer.volume * 100);
+      musicVolumeSlider.value = String(pct);
+      musicVolumeLabel.textContent = `${pct}%`;
     }
   }
 
@@ -797,36 +890,50 @@
 
     document.getElementById("replay-experience-btn").addEventListener("click", replayExperience);
 
-    // Música (YouTube embebido en mini-panel, archivo local o melodía suave)
-    audioToggleBtn.addEventListener("click", async () => {
-      if (audioPlayer.hasYouTube()) {
-        const isClosed = musicMiniPanel.classList.contains("is-collapsed");
-        if (isClosed) {
-          musicMiniPanel.classList.remove("is-collapsed");
-          audioToggleBtn.setAttribute("aria-expanded", "true");
-          if (!audioPlayer.isPlaying) {
-            await audioPlayer.toggle();
-          } else {
-            await audioPlayer.ensureYouTubePlayer();
-          }
-        } else {
-          musicMiniPanel.classList.add("is-collapsed");
-          audioToggleBtn.setAttribute("aria-expanded", "false");
-        }
-        return;
+    // Música: todos los botones controlan el mismo RomanticAudioPlayer local
+    async function triggerSongToggle(openPanel) {
+      if (openPanel) {
+        musicMiniPanel.classList.remove("is-collapsed");
+        audioToggleBtn.setAttribute("aria-expanded", "true");
       }
+      await audioPlayer.toggle();
+    }
 
-      const result = await audioPlayer.toggle();
-      syncAudioUi(result.playing, result.mode);
-
-      if (result.playing) {
-        showToast(
-          result.mode === "file"
-            ? `Reproduciendo · ${PHOTOS.audio.title || "Nuestra canción"}`
-            : "Reproduciendo melodía suave"
-        );
-      }
+    audioToggleBtn.addEventListener("click", () => {
+      const isClosed = musicMiniPanel.classList.contains("is-collapsed");
+      musicMiniPanel.classList.toggle("is-collapsed", !isClosed);
+      audioToggleBtn.setAttribute("aria-expanded", String(isClosed));
     });
+
+    if (btnListenSong) {
+      btnListenSong.addEventListener("click", async () => {
+        await triggerSongToggle(true);
+      });
+    }
+
+    if (musicPlayPauseBtn) {
+      musicPlayPauseBtn.addEventListener("click", async () => {
+        await triggerSongToggle(false);
+      });
+    }
+
+    if (musicVolumeSlider) {
+      musicVolumeSlider.addEventListener("input", (e) => {
+        const val = Number(e.target.value) / 100;
+        audioPlayer.setVolume(val);
+      });
+    }
+
+    if (musicUseSynthBtn) {
+      musicUseSynthBtn.addEventListener("click", async () => {
+        if (audioPlayer.mode === "synth") {
+          await audioPlayer.switchToFile();
+        } else {
+          audioPlayer.switchToSynth();
+          showToast("Melodía de piano activa");
+        }
+      });
+    }
 
     if (musicPanelClose) {
       musicPanelClose.addEventListener("click", () => {

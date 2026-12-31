@@ -26,10 +26,11 @@ No requiere backend, base de datos ni compilación.
    - Abre `config/content.js`.
    - Modifica los párrafos dentro de `letter.paragraphs`, la firma `letter.signature` o cualquier deseo dentro de `wishes`.
 
-3. **Agregar tu propia canción (opcional):**
-   - Guarda tu archivo de audio en `assets/music.mp3`.
-   - Verifica que `config/photos.js` tenga `src: "assets/music.mp3"`.
-   - Si no agregas ningún archivo, el botón **Música** reproducirá igualmente una melodía ambiental cálida.
+3. **Música de fondo local (`assets/audio/`):**
+   - El reproductor usa exclusivamente `HTMLAudioElement` local (sin iframe ni API de YouTube).
+   - Tu audio actual está en `assets/audio/nuestra-cancion.mp4` (solo pista de audio AAC, compatible con Chrome, Android, iPhone Safari y escritorio).
+   - Si prefieres usar un archivo MP3, colócalo en `assets/audio/nuestra-cancion.mp3` y actualiza `audio.src` en `config/photos.js`.
+   - También conserva una melodía suave de piano (Web Audio API) como alternativa opcional.
 
 4. **Ocultar el enlace de vista previa del contador (opcional):**
    - En `config/content.js`, cambia `countdown.showPreviewCelebrationLink` a `false` antes de enviarla si prefieres que la celebración se revele únicamente al llegar la medianoche de 2027.
